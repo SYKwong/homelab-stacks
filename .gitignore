@@ -1,0 +1,13 @@
+# Environment & secrets (never commit plaintext .env or private age keys)
+.env
+*.env
+!*.sops.env
+!*.env.example
+sops_age_key.txt
+age.key
+*.key
+
+# Nix & direnv
+.direnv/
+result
+result-*

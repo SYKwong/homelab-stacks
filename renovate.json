@@ -1,0 +1,32 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    "docker:pinDigests",
+    ":semanticCommits"
+  ],
+  "timezone": "America/Los_Angeles",
+  "schedule": [
+    "before 6am on monday"
+  ],
+  "docker-compose": {
+    "managerFilePatterns": [
+      "/^stacks/[^/]+/compose\\.ya?ml$/",
+      "/^truenas/doco-cd-app\\.ya?ml$/"
+    ]
+  },
+  "packageRules": [
+    {
+      "description": "Group non-major Docker digest and minor/patch updates weekly",
+      "matchManagers": [
+        "docker-compose"
+      ],
+      "matchUpdateTypes": [
+        "digest",
+        "patch",
+        "minor"
+      ],
+      "groupName": "docker compose updates"
+    }
+  ]
+}

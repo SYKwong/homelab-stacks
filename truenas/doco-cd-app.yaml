@@ -1,0 +1,29 @@
+# Paste into TrueNAS WebUI -> Apps -> Discover Apps -> Install via YAML
+#
+# Prerequisites on TrueNAS:
+#   sudo mkdir -p /mnt/apps/doco-cd/data
+#
+# Note: SOPS age key mount is commented out until migrating a stack with secrets
+# (e.g., `downloads`).
+
+services:
+  doco-cd:
+    image: ghcr.io/kimdre/doco-cd:v0.142.0
+    container_name: doco-cd
+    restart: unless-stopped
+    environment:
+      TZ: America/Los_Angeles
+      # SOPS_AGE_KEY_FILE: /run/secrets/sops_age_key
+      POLL_CONFIG: |
+        - url: https://github.com/SYKwong/homelab-stacks.git
+          reference: refs/heads/main
+          interval: 180
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /mnt/apps/doco-cd/data:/data
+      # - /mnt/apps/doco-cd/sops_age_key.txt:/run/secrets/sops_age_key:ro
+    healthcheck:
+      start_period: 15s
+      interval: 30s
+      timeout: 5s
+      retries: 3

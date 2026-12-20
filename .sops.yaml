@@ -1,0 +1,20 @@
+# SOPS encryption rules for doco-cd secrets.
+#
+# Replace the placeholder age public keys below before encrypting:
+#   1. On TrueNAS: run `age-keygen -o /mnt/apps/doco-cd/sops_age_key.txt && chmod 600 /mnt/apps/doco-cd/sops_age_key.txt`
+#      and copy the printed `age1...` public key under `truenas`.
+#   2. On your workstation: run `age-keygen -o ~/.config/sops/age/keys.txt` (or use your existing age key)
+#      and copy its `age1...` public key under `workstation`.
+#
+# Then encrypt:
+#   just encrypt-downloads
+keys:
+  - &truenas age1REPLACE_WITH_TRUENAS_DOCO_CD_PUBLIC_KEY
+  - &workstation age1REPLACE_WITH_WORKSTATION_PUBLIC_KEY
+
+creation_rules:
+  - path_regex: ^stacks/.*/secrets/.*\.sops\.env$
+    key_groups:
+      - age:
+          - *truenas
+          - *workstation

@@ -3,3 +3,8 @@ name: filebrowser
 working_dir: stacks/filebrowser
 remove_orphans: true
 force_image_pull: false
+---
+name: navidrome
+working_dir: stacks/navidrome
+remove_orphans: true
+force_image_pull: false

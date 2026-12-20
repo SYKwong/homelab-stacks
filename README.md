@@ -13,6 +13,7 @@ and kept up to date by [Renovate](https://docs.renovatebot.com/).
 | `renovate.json` | Weekly Renovate config with Docker image digest pinning |
 | `truenas/doco-cd-app.yaml` | Custom App YAML to paste into TrueNAS WebUI |
 | `stacks/filebrowser/` | FileBrowser (`:8082`) |
+| `stacks/navidrome/` | Navidrome (`:4533`) |
 
 All host bind mounts use absolute `/mnt/apps/stacks/<stack>/...` and `/mnt/NAS/media/...` paths so
 existing TrueNAS data and configs are preserved regardless of `doco-cd`'s internal clone directory.

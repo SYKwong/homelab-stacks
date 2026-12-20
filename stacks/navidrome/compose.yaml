@@ -1,0 +1,18 @@
+services:
+  navidrome:
+    container_name: navidrome
+    image: deluan/navidrome:latest
+    user: "568:568"
+    ports:
+      - "4533:4533"
+    environment:
+      ND_SCANNER_SCHEDULE: "@every 1h"
+      ND_LOGLEVEL: info
+      ND_BASEURL: ""
+      ND_SCANNER_ENABLED: "true"
+    volumes:
+      - /mnt/apps/stacks/navidrome/data:/data
+      - /mnt/NAS/media/music:/music:ro
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true

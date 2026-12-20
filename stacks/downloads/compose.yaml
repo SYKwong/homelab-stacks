@@ -1,0 +1,90 @@
+networks:
+  downloadsnetwork:
+    name: downloadsnetwork
+    ipam:
+      config:
+        - subnet: 172.39.0.0/24
+
+services:
+  gluetun:
+    image: qmcgaw/gluetun:latest
+    container_name: gluetun
+    cap_add:
+      - NET_ADMIN
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    networks:
+      downloadsnetwork:
+        ipv4_address: 172.39.0.2
+    ports:
+      - "8085:8085"
+      - "6881:6881"
+      - "8081:8081"
+      - "8000:8000"
+    volumes:
+      - /mnt/apps/stacks/downloads/gluetun:/gluetun
+    environment:
+      - TZ=America/Los_Angeles
+    env_file:
+      - ./secrets/gluetun.sops.env
+    healthcheck:
+      interval: 20s
+      timeout: 10s
+      retries: 5
+    labels:
+      - deunhealth.restart.on.unhealthy=true
+    restart: unless-stopped
+
+  qbittorrent:
+    image: lscr.io/linuxserver/qbittorrent:latest
+    container_name: qbittorrent
+    restart: unless-stopped
+    labels:
+      - deunhealth.restart.on.unhealthy=true
+    environment:
+      - PUID=568
+      - PGID=568
+      - TZ=America/Los_Angeles
+      - WEBUI_PORT=8085
+    volumes:
+      - /mnt/apps/stacks/downloads/qbittorrent:/config
+      - /mnt/NAS/media:/data
+    network_mode: service:gluetun
+    healthcheck:
+      test: ping -c 1 www.google.com || exit 1
+      interval: 60s
+      retries: 3
+      start_period: 20s
+      timeout: 10s
+
+  deunhealth:
+    image: qmcgaw/deunhealth:latest
+    container_name: deunhealth
+    network_mode: none
+    environment:
+      - LOG_LEVEL=info
+      - HEALTH_SERVER_ADDRESS=127.0.0.1:9999
+      - TZ=America/Los_Angeles
+    restart: always
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+
+  metube:
+    image: ghcr.io/alexta69/metube:latest
+    container_name: metube
+    restart: unless-stopped
+    environment:
+      - UID=568
+      - GID=568
+      - TZ=America/Los_Angeles
+    volumes:
+      - /mnt/NAS/media/downloads/youtube:/downloads
+    network_mode: service:gluetun
+    labels:
+      - deunhealth.restart.on.unhealthy=true
+    healthcheck:
+      test: curl -f http://localhost:8081 && curl -f https://www.google.com || exit 1
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s

@@ -7,7 +7,7 @@
   ],
   "timezone": "America/Los_Angeles",
   "schedule": [
-    "before 6am on monday"
+    "before 6am on sunday"
   ],
   "docker-compose": {
     "managerFilePatterns": [

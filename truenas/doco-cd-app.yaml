@@ -1,7 +1,8 @@
 # Paste into TrueNAS WebUI -> Apps -> Discover Apps -> Install via YAML
 #
 # Prerequisites on TrueNAS:
-#   sudo mkdir -p /mnt/apps/doco-cd/data
+#   Create ZFS dataset `apps/doco-cd` (preset: Apps) in TrueNAS WebUI -> Datasets
+#   so `/mnt/apps/doco-cd` is managed as a proper dataset rather than a plain directory.
 #
 # Note: SOPS age key mount is commented out until migrating a stack with secrets
 # (e.g., `downloads`).

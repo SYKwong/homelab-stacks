@@ -29,18 +29,16 @@ git commit -m "feat: scaffold doco-cd with filebrowser stack"
 gh repo create homelab-stacks --public --source=. --push
 ```
 
-### 2. Prepare TrueNAS data dir & deploy `doco-cd`
+### 2. Create the `apps/doco-cd` dataset & deploy `doco-cd`
 
-```bash
-ssh -t truenas 'sudo mkdir -p /mnt/apps/doco-cd/data'
-```
-
-1. Stop **`filebrowser`** in Dockge so there is no container-name/port conflict.
-2. In TrueNAS WebUI: **Apps → Discover Apps → Install via YAML**, paste
+1. In TrueNAS WebUI: **Datasets → `apps` → Add Dataset**, name it **`doco-cd`** (Dataset Preset:
+   **Apps**). This creates `/mnt/apps/doco-cd` as a proper ZFS dataset visible in the GUI.
+2. Stop **`filebrowser`** in Dockge so there is no container-name/port conflict.
+3. In TrueNAS WebUI: **Apps → Discover Apps → Install via YAML**, paste
    `truenas/doco-cd-app.yaml`, and deploy.
-3. Watch `doco-cd` reconcile (`ssh -t truenas 'sudo docker logs -f doco-cd'`) and verify
+4. Watch `doco-cd` reconcile (`ssh -t truenas 'sudo docker logs -f doco-cd'`) and verify
    `http://truenas.home.arpa:8082`.
-4. Install the **Renovate** GitHub App on `SYKwong/homelab-stacks` to pin and update image digests
+5. Install the **Renovate** GitHub App on `SYKwong/homelab-stacks` to pin and update image digests
    weekly.
 
 ## Migrating Additional Stacks

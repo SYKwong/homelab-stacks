@@ -1,6 +1,6 @@
 services:
   filebrowser:
-    image: ghcr.io/gtsteffaniak/filebrowser:stable
+    image: ghcr.io/gtsteffaniak/filebrowser:2.1.0-stable
     container_name: filebrowser
     user: "568:568"
     ports:

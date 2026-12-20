@@ -7,7 +7,7 @@ networks:
 
 services:
   gluetun:
-    image: qmcgaw/gluetun:latest
+    image: qmcgaw/gluetun:v3.41.3
     container_name: gluetun
     cap_add:
       - NET_ADMIN
@@ -36,7 +36,7 @@ services:
     restart: unless-stopped
 
   qbittorrent:
-    image: lscr.io/linuxserver/qbittorrent:latest
+    image: lscr.io/linuxserver/qbittorrent:5.3.1
     container_name: qbittorrent
     restart: unless-stopped
     labels:
@@ -58,7 +58,7 @@ services:
       timeout: 10s
 
   deunhealth:
-    image: qmcgaw/deunhealth:latest
+    image: qmcgaw/deunhealth:v0.3.0
     container_name: deunhealth
     network_mode: none
     environment:
@@ -70,7 +70,7 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
 
   metube:
-    image: ghcr.io/alexta69/metube:latest
+    image: ghcr.io/alexta69/metube:2026.12.17
     container_name: metube
     restart: unless-stopped
     environment:

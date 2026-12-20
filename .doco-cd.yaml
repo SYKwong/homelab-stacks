@@ -8,3 +8,8 @@ name: navidrome
 working_dir: stacks/navidrome
 remove_orphans: true
 force_image_pull: false
+---
+name: jellyfin
+working_dir: stacks/jellyfin
+remove_orphans: true
+force_image_pull: false

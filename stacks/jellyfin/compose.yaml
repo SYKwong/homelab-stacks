@@ -1,0 +1,23 @@
+services:
+  jellyfin:
+    image: lscr.io/linuxserver/jellyfin:latest
+    container_name: jellyfin
+    environment:
+      - PUID=568
+      - PGID=568
+      - TZ=America/Los_Angeles
+      - JELLYFIN_PublishedServerUrl=http://truenas.home.arpa:8096
+    volumes:
+      - /mnt/apps/stacks/jellyfin/config:/config
+      - /mnt/NAS/media:/data:ro
+      - /mnt/apps/stacks/jellyfin/fonts:/usr/share/fonts/truetype/dejavu:ro
+    devices:
+      - /dev/dri:/dev/dri
+    group_add:
+      - "107"
+      - "44"
+    ports:
+      - "8096:8096"
+      - "7359:7359/udp"
+      - "1900:1900/udp"
+    restart: unless-stopped

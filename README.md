@@ -32,13 +32,13 @@ gh repo create homelab-stacks --public --source=. --push
 ### 2. Prepare TrueNAS data dir & deploy `doco-cd`
 
 ```bash
-ssh truenas 'sudo mkdir -p /mnt/apps/doco-cd/data'
+ssh -t truenas 'sudo mkdir -p /mnt/apps/doco-cd/data'
 ```
 
 1. Stop **`filebrowser`** in Dockge so there is no container-name/port conflict.
 2. In TrueNAS WebUI: **Apps → Discover Apps → Install via YAML**, paste
    `truenas/doco-cd-app.yaml`, and deploy.
-3. Watch `doco-cd` reconcile (`ssh truenas 'sudo docker logs -f doco-cd'`) and verify
+3. Watch `doco-cd` reconcile (`ssh -t truenas 'sudo docker logs -f doco-cd'`) and verify
    `http://truenas.home.arpa:8082`.
 4. Install the **Renovate** GitHub App on `SYKwong/homelab-stacks` to pin and update image digests
    weekly.

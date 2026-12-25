@@ -7,7 +7,7 @@
   ],
   "timezone": "America/Los_Angeles",
   "schedule": [
-    "before 6am on sunday"
+    "at any time"
   ],
   "docker-compose": {
     "managerFilePatterns": [
@@ -24,7 +24,14 @@
       "versioning": "regex:^(?<major>\\d{4})\\.(?<minor>\\d{2})\\.(?<patch>\\d{2})$"
     },
     {
-      "description": "Group non-major Docker digest and minor/patch updates weekly",
+      "description": "Ignore legacy qBittorrent 20.04.x tags on GHCR",
+      "matchPackageNames": [
+        "ghcr.io/linuxserver/qbittorrent"
+      ],
+      "allowedVersions": "<10"
+    },
+    {
+      "description": "Group non-major Docker digest and minor/patch updates",
       "matchManagers": [
         "docker-compose"
       ],

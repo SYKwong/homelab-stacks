@@ -18,3 +18,8 @@ name: downloads
 working_dir: stacks/downloads
 remove_orphans: true
 force_image_pull: false
+---
+name: qnetd
+working_dir: stacks/qnetd
+remove_orphans: true
+force_image_pull: false

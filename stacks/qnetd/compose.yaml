@@ -1,0 +1,11 @@
+services:
+  qnetd:
+    build: .
+    container_name: corosync-qnetd
+    ports:
+      - "5403:5403/tcp"
+    volumes:
+      - /mnt/apps/stacks/qnetd/config:/etc/corosync/qnetd
+    environment:
+      - TZ=America/Los_Angeles
+    restart: unless-stopped

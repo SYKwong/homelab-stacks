@@ -16,6 +16,7 @@ and kept up to date by [Renovate](https://docs.renovatebot.com/).
 | `stacks/navidrome/` | Navidrome (`:4533`) |
 | `stacks/jellyfin/` | Jellyfin (`:8096`) |
 | `stacks/downloads/` | Gluetun + qBittorrent + MeTube + Deunhealth (`:8085`, `:8081`) |
+| `stacks/qnetd/` | Corosync QDevice (`corosync-qnetd`) 3rd quorum vote for Proxmox cluster (`:5403/tcp`) |
 
 All host bind mounts use absolute `/mnt/apps/stacks/<stack>/...` and `/mnt/NAS/media/...` paths so
 existing TrueNAS data and configs are preserved regardless of `doco-cd`'s internal clone directory.

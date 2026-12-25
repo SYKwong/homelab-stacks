@@ -9,6 +9,9 @@
   "schedule": [
     "at any time"
   ],
+  "reviewers": [
+    "SYKwong"
+  ],
   "docker-compose": {
     "managerFilePatterns": [
       "/^stacks/[^/]+/compose\\.ya?ml$/",

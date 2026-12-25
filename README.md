@@ -47,3 +47,31 @@ just edit-secret <stack> <name>   # Edit encrypted env file in $EDITOR
 just update-keys                  # Re-encrypt after changing .sops.yaml
 just check-secrets                # Ensure no plaintext .env is tracked
 ```
+
+## Proxmox QDevice (`qnetd`) One-Time TLS Bootstrap
+
+`stacks/qnetd` runs official Debian `corosync-qnetd` (`:5403/tcp`, NSS DB persisted at `/mnt/apps/stacks/qnetd/config`) as the 3rd quorum vote for the Proxmox `homelab` cluster. Because mutual TLS (`tls: on`) stores certificates in binary NSS SQLite databases (`cert9.db` / `key4.db`), `doco-cd` cannot perform the initial CSR signing automatically—this one-time exchange is only required when bootstrapping a brand-new `qnetd` NSS DB:
+
+1. **Export the QNetd CA cert on TrueNAS** (after `doco-cd` starts `corosync-qnetd`):
+   ```bash
+   ssh -t truenas 'sudo install -m 644 /mnt/apps/stacks/qnetd/config/nssdb/qnetd-cacert.crt /tmp/qnetd-cacert.crt'
+   ```
+2. **Generate the cluster CSR on a Proxmox node** (with `corosync-qdevice` installed on all cluster nodes):
+   ```bash
+   scp -3 truenas:/tmp/qnetd-cacert.crt pve-n150:/tmp/qnetd-cacert.crt
+   ssh pve-n150 'corosync-qdevice-net-certutil -i -c /tmp/qnetd-cacert.crt && corosync-qdevice-net-certutil -r -n homelab && rm -f /tmp/qnetd-cacert.crt'
+   scp -3 pve-n150:/etc/corosync/qdevice/net/nssdb/qdevice-net-node.crq truenas:/tmp/qdevice-net-node.crq
+   ```
+3. **Sign the CSR inside `corosync-qnetd` on TrueNAS:**
+   ```bash
+   ssh -t truenas 'sudo docker cp /tmp/qdevice-net-node.crq corosync-qnetd:/tmp/qdevice-net-node.crq && sudo docker exec corosync-qnetd corosync-qnetd-certutil -s -c /tmp/qdevice-net-node.crq -n homelab && sudo docker cp corosync-qnetd:/etc/corosync/qnetd/nssdb/cluster-homelab.crt /tmp/cluster-homelab.crt && sudo chmod 644 /tmp/cluster-homelab.crt && sudo rm -f /tmp/qnetd-cacert.crt /tmp/qdevice-net-node.crq'
+   ```
+4. **Import the signed cert on the primary Proxmox node and distribute the `.p12` bundle to every other cluster node:**
+   ```bash
+   scp -3 truenas:/tmp/cluster-homelab.crt pve-n150:/tmp/cluster-homelab.crt
+   ssh pve-n150 'corosync-qdevice-net-certutil -M -c /tmp/cluster-homelab.crt && rm -f /tmp/cluster-homelab.crt'
+   # On each additional Proxmox node (e.g. pve-aix1pro):
+   scp -3 pve-n150:/etc/corosync/qdevice/net/nssdb/qdevice-net-node.p12 pve-aix1pro:/tmp/qdevice-net-node.p12
+   ssh pve-n150 "certutil -L -d /etc/corosync/qdevice/net/nssdb -n 'QNet CA' -a" | ssh pve-aix1pro 'cat > /tmp/qnetd-cacert.crt && corosync-qdevice-net-certutil -i -c /tmp/qnetd-cacert.crt && corosync-qdevice-net-certutil -m -c /tmp/qdevice-net-node.p12 && rm -f /tmp/qnetd-cacert.crt /tmp/qdevice-net-node.p12'
+   ```
+5. **Enable `corosync-qdevice` on all Proxmox nodes** (after adding the `quorum.device` block pointing to `192.168.51.10:5403`, `algorithm: ffsplit`, `tls: on` to `/etc/pve/corosync.conf`) and verify `pvecm status` reports `Quorate Qdevice`.

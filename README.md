@@ -11,6 +11,7 @@ and kept up to date by [Renovate](https://docs.renovatebot.com/).
 | `.doco-cd.yaml` | Active stacks reconciled by `doco-cd` (YAML multi-document format) |
 | `.sops.yaml` | SOPS `age` recipients for `stacks/*/secrets/*.sops.env` |
 | `renovate.json` | Renovate config with Docker image digest pinning and grouped PRs |
+| `.github/workflows/update-flake.yml` | Weekly `nix flake update` workflow (opens and squash-merges PR after verifying outputs) |
 | `truenas/doco-cd-app.yaml` | Custom App YAML to paste into TrueNAS WebUI |
 | `stacks/filebrowser/` | FileBrowser (`:8082`) |
 | `stacks/navidrome/` | Navidrome (`:4533`) |

@@ -1,0 +1,18 @@
+services:
+  attic:
+    image: ghcr.io/zhaofengli/attic:latest@sha256:18574aba70fc89d2b695273fbe2e7b2f8ad7e8e786b4cc535124fbe14bada1d0
+    container_name: attic
+    restart: unless-stopped
+    command:
+      - "-f"
+      - "/attic/server.toml"
+    ports:
+      - "8086:8080"
+    volumes:
+      - ./server.toml:/attic/server.toml:ro
+      - /mnt/apps/stacks/attic/db:/attic/db
+      - /mnt/NAS/nix-cache:/attic/storage
+    environment:
+      - TZ=America/Los_Angeles
+    env_file:
+      - ./secrets/attic.sops.env

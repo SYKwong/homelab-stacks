@@ -1,0 +1,23 @@
+listen = "[::]:8080"
+allowed-hosts = ["cache.kyle-kwong.com", "192.168.51.10", "truenas.home.arpa"]
+api-endpoint = "https://cache.kyle-kwong.com/"
+
+[database]
+url = "sqlite:///attic/db/server.db?mode=rwc"
+
+[storage]
+type = "local"
+path = "/attic/storage"
+
+[chunking]
+nar-size-threshold = 65536
+min-size = 16384
+avg-size = 65536
+max-size = 262144
+
+[compression]
+type = "zstd"
+
+[garbage-collection]
+interval = "12 hours"
+default-retention-period = "30 days"

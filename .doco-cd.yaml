@@ -23,3 +23,8 @@ name: qnetd
 working_dir: stacks/qnetd
 remove_orphans: true
 force_image_pull: false
+---
+name: attic
+working_dir: stacks/attic
+remove_orphans: true
+force_image_pull: false

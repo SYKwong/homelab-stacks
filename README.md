@@ -18,6 +18,7 @@ and kept up to date by [Renovate](https://docs.renovatebot.com/).
 | `stacks/jellyfin/` | Jellyfin (`:8096`) |
 | `stacks/downloads/` | Gluetun + qBittorrent + MeTube + Deunhealth (`:8085`, `:8081`) |
 | `stacks/qnetd/` | Corosync QDevice (`corosync-qnetd`) 3rd quorum vote for Proxmox cluster (`:5403/tcp`) |
+| `stacks/attic/` | Attic private Nix binary cache (`:8086`, SQLite on `/mnt/apps/stacks/attic/db`, chunks on `/mnt/NAS/nix-cache`) |
 
 All host bind mounts use absolute `/mnt/apps/stacks/<stack>/...` and `/mnt/NAS/media/...` paths so
 existing TrueNAS data and configs are preserved regardless of `doco-cd`'s internal clone directory.

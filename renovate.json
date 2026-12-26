@@ -34,7 +34,7 @@
       "allowedVersions": "<10"
     },
     {
-      "description": "Group non-major GitHub Actions updates",
+      "description": "Group non-major GitHub Actions updates after a 3-day soak",
       "matchManagers": [
         "github-actions"
       ],
@@ -43,24 +43,8 @@
         "patch",
         "minor"
       ],
+      "minimumReleaseAge": "3 days",
       "groupName": "github actions"
-    },
-    {
-      "description": "Automerge high-confidence non-major GitHub Actions updates in a separate PR",
-      "matchManagers": [
-        "github-actions"
-      ],
-      "matchUpdateTypes": [
-        "digest",
-        "patch",
-        "minor"
-      ],
-      "matchConfidence": [
-        "high",
-        "very high"
-      ],
-      "groupName": "github actions (automerge)",
-      "automerge": true
     },
     {
       "description": "Group non-major Docker digest and minor/patch updates",

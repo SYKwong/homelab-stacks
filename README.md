@@ -77,3 +77,19 @@ just check-secrets                # Ensure no plaintext .env is tracked
    ssh pve-n150 "certutil -L -d /etc/corosync/qdevice/net/nssdb -n 'QNet CA' -a" | ssh pve-aix1pro 'cat > /tmp/qnetd-cacert.crt && corosync-qdevice-net-certutil -i -c /tmp/qnetd-cacert.crt && corosync-qdevice-net-certutil -m -c /tmp/qdevice-net-node.p12 && rm -f /tmp/qnetd-cacert.crt /tmp/qdevice-net-node.p12'
    ```
 5. **Enable `corosync-qdevice` on all Proxmox nodes** (after adding the `quorum.device` block pointing to `192.168.51.10:5403`, `algorithm: ffsplit`, `tls: on` to `/etc/pve/corosync.conf`) and verify `pvecm status` reports `Quorate Qdevice`.
+
+## Attic Nix Binary Cache (`attic`) One-Time Bootstrap
+
+`stacks/attic` runs `ghcr.io/zhaofengli/attic` (`:8086`, SQLite DB on `/mnt/apps/stacks/attic/db`, Zstd deduplicated chunks on `NAS/nix-cache`, 30-day GC retention). On a brand-new database, create the private `homelab` cache and mint scoped JWTs once:
+
+```bash
+# 1. Mint a 1h admin token and create the private cache (using a temp config dir)
+ssh -t truenas 'sudo docker exec attic atticadm -f /attic/server.toml make-token --sub admin --validity "1h" --create-cache homelab --configure-cache homelab --configure-cache-retention homelab --pull homelab --push homelab'
+nix shell nixpkgs#attic-client -c attic login homelab https://cache.kyle-kwong.com <ADMIN_TOKEN>
+nix shell nixpkgs#attic-client -c attic cache create homelab
+nix shell nixpkgs#attic-client -c attic cache info homelab   # record Public Key for nix-config
+
+# 2. Mint long-lived least-privilege tokens (store in nix-config via agenix)
+ssh -t truenas 'sudo docker exec attic atticadm -f /attic/server.toml make-token --sub nix-clients --validity "10y" --pull homelab'
+ssh -t truenas 'sudo docker exec attic atticadm -f /attic/server.toml make-token --sub nix-runner --validity "10y" --pull homelab --push homelab'
+```

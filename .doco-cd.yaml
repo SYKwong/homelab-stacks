@@ -28,3 +28,8 @@ name: attic
 working_dir: stacks/attic
 remove_orphans: true
 force_image_pull: false
+---
+name: open-webui
+working_dir: stacks/open-webui
+remove_orphans: true
+force_image_pull: false

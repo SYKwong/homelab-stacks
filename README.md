@@ -19,6 +19,7 @@ and kept up to date by [Renovate](https://docs.renovatebot.com/).
 | `stacks/downloads/` | Gluetun + qBittorrent + MeTube + Deunhealth (`:8085`, `:8081`) |
 | `stacks/qnetd/` | Corosync QDevice (`corosync-qnetd`) 3rd quorum vote for Proxmox cluster (`:5403/tcp`) |
 | `stacks/attic/` | Attic private Nix binary cache (`:8086`, SQLite on `/mnt/apps/stacks/attic/db`, chunks on `/mnt/NAS/nix-cache`) |
+| `stacks/open-webui/` | Open WebUI chat frontend (`:8087`, backed by Gufo/`llama-swap` on `192.168.50.40:8080/v1`) |
 
 All host bind mounts use absolute `/mnt/apps/stacks/<stack>/...` and `/mnt/NAS/media/...` paths so
 existing TrueNAS data and configs are preserved regardless of `doco-cd`'s internal clone directory.

@@ -1,0 +1,16 @@
+services:
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:v0.14.3@sha256:49abb55aed2a250949a39c37078a997b8ab3df6a4dee1affc3e52f706349d076
+    container_name: open-webui
+    restart: unless-stopped
+    ports:
+      - "8087:8080"
+    volumes:
+      - /mnt/apps/stacks/open-webui/data:/app/backend/data
+    environment:
+      - TZ=America/Los_Angeles
+      - ENABLE_OLLAMA_API=false
+      - OPENAI_API_BASE_URL=http://192.168.50.40:8080/v1
+      - OPENAI_API_KEY=unused
+      - ENABLE_SIGNUP=false
+      - WEBUI_URL=https://chat.kyle-kwong.com

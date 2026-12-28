@@ -1,0 +1,228 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate Configs & Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Validate Docker Compose files
+        run: |
+          set -euo pipefail
+          for file in stacks/*/compose.yaml truenas/doco-cd-app.yaml; do
+            echo "Validating ${file}..."
+            docker compose -f "${file}" config --quiet
+          done
+
+      - name: Validate .doco-cd.yaml schema & stack paths
+        run: |
+          set -euo pipefail
+          python3 -m venv /tmp/doco-venv
+          /tmp/doco-venv/bin/pip install --quiet pyyaml jsonschema
+          /tmp/doco-venv/bin/python3 - <<'PY'
+          import json
+          import pathlib
+          import sys
+          import urllib.request
+          import jsonschema
+          import yaml
+
+          schema_url = "https://doco.cd/latest/schemas/deploy.schema.json"
+          with urllib.request.urlopen(schema_url, timeout=30) as resp:
+              schema = json.load(resp)
+
+          validator = jsonschema.Draft202012Validator(schema)
+          seen_names = set()
+          errors = []
+
+          with open(".doco-cd.yaml", encoding="utf-8") as fh:
+              docs = [doc for doc in yaml.safe_load_all(fh) if doc is not None]
+
+          if not docs:
+              errors.append(".doco-cd.yaml contains no stack documents")
+
+          for idx, doc in enumerate(docs, start=1):
+              for err in validator.iter_errors(doc):
+                  errors.append(f"doc #{idx} ({doc.get('name', '?')}): {err.message}")
+
+              name = doc.get("name")
+              if name in seen_names:
+                  errors.append(f"duplicate stack name: {name}")
+              seen_names.add(name)
+
+              working_dir = doc.get("working_dir")
+              if working_dir:
+                  path = pathlib.Path(working_dir)
+                  if not path.is_dir():
+                      errors.append(f"stack {name}: working_dir '{working_dir}' does not exist")
+                  elif not ((path / "compose.yaml").is_file() or (path / "compose.yml").is_file()):
+                      errors.append(f"stack {name}: no compose.yaml/compose.yml in '{working_dir}'")
+
+          if errors:
+              for msg in errors:
+                  print(f"ERROR: {msg}", file=sys.stderr)
+              sys.exit(1)
+
+          print(f"OK: validated {len(docs)} doco-cd stack definitions.")
+          PY
+
+      - name: Validate renovate.json
+        run: npx --yes --package renovate -- renovate-config-validator --strict renovate.json
+
+      - name: Lint YAML files
+        run: |
+          set -euo pipefail
+          python3 -m venv /tmp/yaml-venv
+          /tmp/yaml-venv/bin/pip install --quiet yamllint
+          /tmp/yaml-venv/bin/yamllint -s .
+
+      - name: Lint Dockerfiles (hadolint)
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          for dockerfile in stacks/*/Dockerfile; do
+            echo "Linting ${dockerfile}..."
+            docker run --rm -i hadolint/hadolint hadolint --ignore DL3008 - < "${dockerfile}"
+          done
+
+  secrets:
+    name: Secrets Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check for tracked plaintext .env files
+        run: |
+          set -euo pipefail
+          if git ls-files '*.env' | grep -vE '\.(sops\.env|env\.example)$'; then
+            echo "ERROR: plaintext .env file is tracked by git!" >&2
+            exit 1
+          fi
+          echo "OK: no plaintext .env files tracked."
+
+      - name: Setup Trivy
+        uses: aquasecurity/setup-trivy@v0.3.1
+
+      - name: Scan repository for hardcoded secrets
+        run: |
+          trivy fs \
+            --scanners secret \
+            --exit-code 1 \
+            --skip-files "**/*.sops.env" \
+            .
+
+  images:
+    name: Verify Images & Scan CVEs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Collect target images
+        id: collect
+        run: |
+          set -euo pipefail
+          images=""
+          if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
+            images=$(grep -hE '^\s+image:\s+' stacks/*/compose.yaml truenas/doco-cd-app.yaml \
+              | sed -E 's/^\s+image:\s+//' | tr -d '"' | tr -d "'" | sort -u)
+          elif [[ "${GITHUB_EVENT_NAME}" == "pull_request" ]]; then
+            images=$(git diff --unified=0 "origin/${GITHUB_BASE_REF}...HEAD" -- 'stacks/*/compose.yaml' 'truenas/doco-cd-app.yaml' \
+              | grep -E '^\+\s+image:\s+' \
+              | sed -E 's/^\+\s+image:\s+//' | tr -d '"' | tr -d "'" | sort -u || true)
+          elif git rev-parse --verify HEAD~1 >/dev/null 2>&1; then
+            images=$(git diff --unified=0 HEAD~1...HEAD -- 'stacks/*/compose.yaml' 'truenas/doco-cd-app.yaml' \
+              | grep -E '^\+\s+image:\s+' \
+              | sed -E 's/^\+\s+image:\s+//' | tr -d '"' | tr -d "'" | sort -u || true)
+          fi
+
+          {
+            echo "images<<EOF"
+            echo "${images}"
+            echo "EOF"
+          } >> "${GITHUB_OUTPUT}"
+
+          if [[ -z "${images}" ]]; then
+            echo "No changed container images to verify."
+          else
+            echo "Target images:"
+            echo "${images}"
+          fi
+
+      - name: Verify image manifests & linux/amd64 support
+        if: steps.collect.outputs.images != ''
+        env:
+          TARGET_IMAGES: ${{ steps.collect.outputs.images }}
+        run: |
+          set -euo pipefail
+          while IFS= read -r image; do
+            [[ -z "${image}" ]] && continue
+            echo "Inspecting manifest for ${image}..."
+            manifest=$(docker manifest inspect -v "${image}")
+            python3 - "${image}" "${manifest}" <<'PY'
+          import json
+          import sys
+
+          image = sys.argv[1]
+          data = json.loads(sys.argv[2])
+          entries = data if isinstance(data, list) else [data]
+
+          platforms = []
+          for entry in entries:
+              platform = entry.get("Descriptor", {}).get("platform") or {}
+              os_name = platform.get("os")
+              arch = platform.get("architecture")
+              if os_name and arch:
+                  platforms.append(f"{os_name}/{arch}")
+
+          if "linux/amd64" not in platforms:
+              print(
+                  f"ERROR: {image} does not advertise linux/amd64 (found: {platforms or 'none'})",
+                  file=sys.stderr,
+              )
+              sys.exit(1)
+
+          print(f"OK: {image} supports linux/amd64 ({', '.join(sorted(set(platforms)))})")
+          PY
+          done <<< "${TARGET_IMAGES}"
+
+      - name: Setup Trivy
+        if: steps.collect.outputs.images != ''
+        uses: aquasecurity/setup-trivy@v0.3.1
+
+      - name: Scan updated images for HIGH/CRITICAL CVEs
+        if: steps.collect.outputs.images != ''
+        env:
+          TARGET_IMAGES: ${{ steps.collect.outputs.images }}
+        run: |
+          set -euo pipefail
+          echo "## Container Image CVE Summary (HIGH/CRITICAL, fixed)" >> "${GITHUB_STEP_SUMMARY}"
+          while IFS= read -r image; do
+            [[ -z "${image}" ]] && continue
+            echo "" >> "${GITHUB_STEP_SUMMARY}"
+            echo "### \`${image}\`" >> "${GITHUB_STEP_SUMMARY}"
+            echo '```' >> "${GITHUB_STEP_SUMMARY}"
+            trivy image \
+              --severity HIGH,CRITICAL \
+              --ignore-unfixed \
+              --format table \
+              --exit-code 0 \
+              "${image}" | tee -a "${GITHUB_STEP_SUMMARY}"
+            echo '```' >> "${GITHUB_STEP_SUMMARY}"
+          done <<< "${TARGET_IMAGES}"

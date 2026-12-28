@@ -173,8 +173,16 @@ jobs:
           set -euo pipefail
           while IFS= read -r image; do
             [[ -z "${image}" ]] && continue
+            inspect_ref="${image}"
+            if [[ "${image}" == *@* ]]; then
+              name_and_tag="${image%@*}"
+              digest="${image#*@}"
+              if [[ "${name_and_tag##*/}" == *:* ]]; then
+                inspect_ref="${name_and_tag%:*}@${digest}"
+              fi
+            fi
             echo "Inspecting manifest for ${image}..."
-            manifest=$(docker manifest inspect -v "${image}")
+            manifest=$(docker manifest inspect -v "${inspect_ref}")
             python3 - "${image}" "${manifest}" <<'PY'
           import json
           import sys

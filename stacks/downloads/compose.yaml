@@ -49,6 +49,7 @@ services:
     volumes:
       - /mnt/apps/stacks/downloads/qbittorrent:/config
       - /mnt/NAS/media:/data
+      - /mnt/apps/scratch:/incomplete
     network_mode: service:gluetun
     healthcheck:
       test: ping -c 1 www.google.com || exit 1
